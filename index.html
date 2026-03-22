@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>El Lector</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf8f3;--s1:#f2efe8;--s2:#e8e4d8;--border:#d4cfc0;
+  --text:#1a1816;--muted:#7a7570;--dim:#a8a39a;--accent:#c8392b;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
+html,body{height:100%;overflow:hidden;background:#e8e4d8;}
+body{font-family:'Source Serif 4',serif;color:var(--text);display:flex;justify-content:center;align-items:center;}
+.app{width:100%;max-width:430px;height:100vh;max-height:932px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;position:relative;}
+::-webkit-scrollbar{width:0;}
+.sbar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 6px;font-size:11px;color:var(--muted);flex-shrink:0;}
+.header{padding:4px 20px 12px;border-bottom:2px solid var(--text);flex-shrink:0;}
+.app-title{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;letter-spacing:-.02em;}
+.header-date{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px;}
+.header-row{display:flex;justify-content:space-between;align-items:flex-start;}
+.hbtns{display:flex;gap:8px;padding-top:4px;}
+.hbtn{width:36px;height:36px;border-radius:10px;background:var(--s1);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;color:var(--text);}
+.hbtn:active{background:var(--s2);}
+.feeds-bar{display:flex;overflow-x:auto;padding:10px 20px 0;border-bottom:1px solid var(--border);flex-shrink:0;}
+.feeds-bar::-webkit-scrollbar{display:none;}
+.feed-tab{display:flex;align-items:center;gap:6px;padding:8px 14px;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;margin-bottom:-1px;flex-shrink:0;}
+.feed-tab.active{color:var(--text);border-bottom-color:var(--accent);font-weight:500;}
+.feed-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.badge{font-size:10px;background:var(--accent);color:#fff;border-radius:20px;padding:1px 6px;font-weight:600;}
+.articles{flex:1;overflow-y:auto;}
+.art-card{padding:16px 20px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;}
+.art-card:active{background:var(--s1);}
+.art-card.read .art-title{opacity:.55;}
+.art-card.read .art-desc{opacity:.45;}
+.art-meta{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.art-src{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.art-time{font-size:11px;color:var(--dim);}
+.unread-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.art-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:600;line-height:1.3;margin-bottom:5px;}
+.art-desc{font-size:13px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.detail{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);z-index:50;}
+.detail.open{transform:translateX(0);}
+.detail-hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.d-back{display:flex;align-items:center;gap:6px;background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:7px 12px;cursor:pointer;font-family:'Source Serif 4',serif;font-size:13px;font-weight:500;color:var(--text);}
+.d-back:active{background:var(--s2);}
+.detail-body{flex:1;overflow-y:auto;padding:20px;}
+.d-src{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;}
+.d-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;line-height:1.25;margin-bottom:10px;}
+.d-byline{font-size:12px;color:var(--muted);padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.d-text{font-size:16px;line-height:1.8;color:#2a2420;}
+.d-text p{margin-bottom:14px;}
+.d-link{display:flex;align-items:center;gap:8px;margin-top:20px;padding:14px 16px;background:var(--s1);border:1px solid var(--border);border-radius:14px;text-decoration:none;color:var(--text);font-size:14px;font-weight:500;}
+.mbg{position:absolute;inset:0;background:rgba(26,24,22,.5);backdrop-filter:blur(4px);z-index:100;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s;}
+.mbg.show{opacity:1;pointer-events:all;}
+.modal{background:var(--bg);border-top:2px solid var(--text);padding:22px 20px 36px;width:100%;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.mbg.show .modal{transform:translateY(0);}
+.m-handle{width:36px;height:3px;background:var(--border);border-radius:2px;margin:0 auto 18px;}
+.m-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:4px;}
+.m-sub{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.5;}
+.m-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.m-input{width:100%;padding:13px 14px;background:var(--s1);border:1px solid var(--border);border-radius:12px;font-family:'Source Serif 4',serif;font-size:15px;color:var(--text);outline:none;margin-bottom:12px;-webkit-user-select:text;user-select:text;}
+.m-input:focus{border-color:var(--accent);}
+.colors{display:flex;gap:8px;margin-bottom:16px;}
+.color-dot{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:transform .15s;}
+.color-dot.sel{border-color:var(--text);transform:scale(1.15);}
+.m-btn{width:100%;padding:15px;background:var(--text);border:none;border-radius:14px;color:var(--bg);font-family:'Source Serif 4',serif;font-size:15px;font-weight:500;cursor:pointer;margin-bottom:8px;transition:opacity .15s;}
+.m-btn:active{opacity:.8;}
+.m-btn:disabled{opacity:.5;cursor:default;}
+.m-btn.sec{background:var(--s1);border:1px solid var(--border);color:var(--text);}
+.m-info{font-size:12px;color:var(--muted);background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.6;margin-bottom:14px;}
+.feed-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.feed-row-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+.feed-row-info{flex:1;min-width:0;}
+.feed-row-name{font-size:14px;font-weight:500;}
+.feed-row-url{font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.feed-del{background:none;border:none;color:var(--accent);cursor:pointer;padding:6px;display:flex;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;color:var(--muted);text-align:center;padding:40px;}
+.empty-icon{font-size:44px;opacity:.3;}
+.empty-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--text);}
+.empty-sub{font-size:13px;line-height:1.5;}
+.empty-btn{margin-top:6px;padding:12px 24px;background:var(--text);border:none;border-radius:14px;color:var(--bg);font-family:'Source Serif 4',serif;font-size:14px;cursor:pointer;}
+.toast{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 20px;border-radius:20px;font-size:13px;z-index:300;opacity:0;transition:opacity .3s;white-space:nowrap;pointer-events:none;}
+</style>
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="El Lector">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(e){console.warn('SW:',e);});
+  });
+}
+</script>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="sbar"><span id="clk">00:00</span><span>Sin algoritmo · Sin rastreo</span></div>
+  <div class="header">
+    <div class="header-row">
+      <div><div class="header-date" id="hdate"></div><div class="app-title">El Lector</div></div>
+      <div class="hbtns">
+        <div class="hbtn" onclick="openManage()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+        <div class="hbtn" onclick="openAddFeed()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+        <div class="hbtn" id="refreshBtn" onclick="manualRefresh()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="rIcon"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <div class="feeds-bar" id="feedsBar"></div>
+  <div class="articles" id="articleList"></div>
+
+  <div class="detail" id="detail">
+    <div class="detail-hdr">
+      <button class="d-back" onclick="closeDetail()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg> Volver</button>
+      <div class="hbtns">
+        <div class="hbtn" onclick="markCurrentUnread()" title="Marcar no leído"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></div>
+        <div class="hbtn" id="openOrigBtn" title="Abrir original"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></div>
+      </div>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+  </div>
+
+  <div class="mbg" id="mAdd" onclick="closeMIf(event,'mAdd')">
+    <div class="modal" onclick="e=>e.stopPropagation()">
+      <div class="m-handle"></div>
+      <div class="m-title">Añadir fuente RSS</div>
+      <div class="m-sub">Pega la URL del feed RSS o Atom.</div>
+      <div class="m-label">URL del feed</div>
+      <input class="m-input" id="inUrl" placeholder="https://ejemplo.com/feed o /rss" type="url" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="m-label">Nombre (opcional)</div>
+      <input class="m-input" id="inName" placeholder="Mi fuente favorita">
+      <div class="m-label">Color</div>
+      <div class="colors" id="colorPicker"></div>
+      <div class="m-info">
+        <strong>¿Dónde encontrar el feed?</strong> Prueba añadir <code>/feed</code>, <code>/rss</code> o <code>/atom.xml</code> al final de la URL de la web.<br>
+        Ejemplos: <code>elpais.com/rss</code> · <code>xataka.com/index.xml</code> · <code>meneame.net/rss2</code>
+      </div>
+      <button class="m-btn" id="addBtn" onclick="doAddFeed()">Añadir fuente</button>
+      <button class="m-btn sec" onclick="closeModal('mAdd')">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="mbg" id="mManage" onclick="closeMIf(event,'mManage')">
+    <div class="modal" onclick="e=>e.stopPropagation()" style="max-height:75vh;overflow-y:auto;">
+      <div class="m-handle"></div>
+      <div class="m-title">Mis fuentes</div>
+      <div id="manageBody"></div>
+      <button class="m-btn sec" style="margin-top:14px" onclick="closeModal('mManage')">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const COLORS = ['#c8392b','#2b6cc8','#2a7a4a','#8b44c8','#c87a2b','#c82b7a','#1a6ec8','#1a1816'];
+let feeds = [];
+let activeFeedId = 'all';
+let currentArt = null;
+let pickedColor = COLORS[0];
+let isFetching = false;
+
+/* ── STORAGE ── */
+function save(){
+  try{ localStorage.setItem('lector2_feeds', JSON.stringify(feeds.map(f=>({...f,unread:[...f.unread],articles:f.articles.slice(0,80)})))); }catch(e){}
+}
+function load(){
+  try{
+    const raw = JSON.parse(localStorage.getItem('lector2_feeds')||'null');
+    if(raw && Array.isArray(raw) && raw.length){
+      feeds = raw.map(f=>({...f, unread:new Set(f.unread||[])}));
+      return;
+    }
+  }catch(e){}
+  // Defaults — no articles yet, user must press ↻
+  feeds = [
+    {id:'f1',name:'El País',     url:'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada',color:'#c8392b',articles:[],unread:new Set(),lastFetch:null},
+    {id:'f2',name:'Xataka',      url:'https://www.xataka.com/index.xml',                                 color:'#2b6cc8',articles:[],unread:new Set(),lastFetch:null},
+    {id:'f3',name:'Hacker News', url:'https://news.ycombinator.com/rss',                                 color:'#c87a2b',articles:[],unread:new Set(),lastFetch:null},
+  ];
+}
+
+/* ── FETCH ── */
+async function fetchOne(feed){
+  const strip = s => (s||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  const enc   = encodeURIComponent(feed.url);
+
+  // Parsea XML RSS/Atom crudo y devuelve array de items normalizados
+  function parseXML(xml){
+    const p   = new DOMParser();
+    const doc = p.parseFromString(xml, 'text/xml');
+    if(doc.querySelector('parsererror')) throw new Error('XML inválido');
+    // Atom
+    const entries = doc.querySelectorAll('entry');
+    if(entries.length){
+      return Array.from(entries).map(e=>({
+        id:    e.querySelector('id')?.textContent || e.querySelector('link')?.getAttribute('href') || String(Math.random()),
+        title: e.querySelector('title')?.textContent || 'Sin título',
+        link:  e.querySelector('link')?.getAttribute('href') || '',
+        desc:  strip(e.querySelector('summary')?.textContent || e.querySelector('content')?.textContent || ''),
+        date:  e.querySelector('published,updated')?.textContent || '',
+        read:  false
+      }));
+    }
+    // RSS 2.0
+    const items = doc.querySelectorAll('item');
+    return Array.from(items).map(e=>({
+      id:    e.querySelector('guid')?.textContent || e.querySelector('link')?.textContent || String(Math.random()),
+      title: e.querySelector('title')?.textContent || 'Sin título',
+      link:  e.querySelector('link')?.textContent || '',
+      desc:  strip(e.querySelector('description')?.textContent || e.querySelector('encoded')?.textContent || ''),
+      date:  e.querySelector('pubDate')?.textContent || '',
+      read:  false
+    }));
+  }
+
+  function applyItems(items){
+    const existing = new Set(feed.articles.map(a=>a.id));
+    const fresh    = items.filter(a=>!existing.has(a.id));
+    fresh.forEach(a=>feed.unread.add(a.id));
+    feed.articles  = [...fresh,...feed.articles].slice(0,100);
+    feed.lastFetch = Date.now();
+    return {ok:true, count:fresh.length};
+  }
+
+  // Timeout manual fiable (compatible con todos los navegadores)
+  function fetchTimeout(url, ms){
+    const ctrl = new AbortController();
+    const tid = setTimeout(()=>ctrl.abort(), ms);
+    return fetch(url, {signal:ctrl.signal}).finally(()=>clearTimeout(tid));
+  }
+
+  // Intenta rss2json y devuelve items o null
+  async function tryRss2json(apiUrl){
+    try{
+      const r = await fetchTimeout(apiUrl, 8000);
+      if(!r.ok) return null;
+      const d = await r.json();
+      if(d.status!=='ok' || !d.items?.length) return null;
+      return d.items.map(it=>({
+        id:   it.guid||it.link||it.title||String(Math.random()),
+        title:it.title||'Sin título',
+        link: it.link||'',
+        desc: strip(it.description||it.content||''),
+        date: it.pubDate||'',
+        read: false
+      }));
+    }catch(e){ return null; }
+  }
+
+  // Intenta proxy XML y devuelve items o null
+  async function tryProxyXML(proxyUrl){
+    try{
+      const r = await fetchTimeout(proxyUrl, 9000);
+      if(!r.ok) return null;
+      let xml;
+      if(proxyUrl.includes('allorigins')){
+        const d = await r.json();
+        xml = d.contents;
+      } else {
+        xml = await r.text();
+      }
+      if(!xml) return null;
+      const items = parseXML(xml);
+      return items.length ? items : null;
+    }catch(e){ return null; }
+  }
+
+  // Lanzar los 3 proxies en PARALELO — gana el primero que responda
+  const race = await Promise.race([
+    tryRss2json(`https://api.rss2json.com/v1/api.json?rss_url=${enc}&count=40`),
+    tryProxyXML(`https://api.allorigins.win/get?url=${enc}`),
+    tryProxyXML(`https://corsproxy.io/?${enc}`),
+    // timeout global de seguridad: 10s máximo total
+    new Promise(res=>setTimeout(()=>res(null), 10000))
+  ]);
+
+  if(race) return applyItems(race);
+  return {ok:false, err:'Sin respuesta de ningún proxy'};
+}
+
+async function manualRefresh(){
+  if(isFetching||!feeds.length) return;
+  isFetching = true;
+  const icon = document.getElementById('rIcon');
+  icon.style.animation = 'spin .7s linear infinite';
+  document.getElementById('refreshBtn').style.pointerEvents = 'none';
+  toast('Actualizando feeds…');
+
+  const results = await Promise.all(feeds.map(f=>fetchOne(f)));
+  const ok  = results.filter(r=>r.ok).length;
+  const err = results.filter(r=>!r.ok).length;
+
+  save(); render();
+  icon.style.animation = '';
+  document.getElementById('refreshBtn').style.pointerEvents = '';
+  isFetching = false;
+
+  if(ok>0 && err===0) toast(`${ok} feed${ok>1?'s':''} actualizado${ok>1?'s':''} ✓`);
+  else if(ok>0 && err>0) toast(`${ok} OK · ${err} fallido${err>1?'s':''}`);
+  else if(err>0) toast('No se pudo conectar — revisa tu conexión o la URL del feed');
+}
+
+/* ── RENDER ── */
+function render(){ renderTabs(); renderList(); }
+
+function renderTabs(){
+  const total = feeds.reduce((n,f)=>n+f.unread.size, 0);
+  let h = `<div class="feed-tab ${activeFeedId==='all'?'active':''}" onclick="setFeed('all')">Todos${total?` <span class="badge">${total}</span>`:''}</div>`;
+  h += feeds.map(f=>`<div class="feed-tab ${activeFeedId===f.id?'active':''}" onclick="setFeed('${f.id}')">
+    <span class="feed-dot" style="background:${f.color}"></span>${esc(f.name)}${f.unread.size?` <span class="badge" style="background:${f.color}">${f.unread.size}</span>`:''}
+  </div>`).join('');
+  document.getElementById('feedsBar').innerHTML = h;
+}
+
+function getVisible(){
+  const src = activeFeedId==='all' ? feeds : feeds.filter(f=>f.id===activeFeedId);
+  const all = [];
+  src.forEach(f=>f.articles.forEach(a=>all.push({...a,_fid:f.id,_fname:f.name,_fcolor:f.color})));
+  return all.sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+}
+
+function renderList(){
+  const el = document.getElementById('articleList');
+  if(!feeds.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon">📰</div><div class="empty-title">Sin fuentes</div><div class="empty-sub">Añade feeds con el botón +</div><button class="empty-btn" onclick="openAddFeed()">Añadir fuente</button></div>`;
+    return;
+  }
+  const arts = getVisible();
+  if(!arts.length){
+    const anyLoaded = feeds.some(f=>f.articles.length>0);
+    el.innerHTML=`<div class="empty">
+      <div class="empty-icon">📰</div>
+      <div class="empty-title">${anyLoaded?'Sin artículos':'Feeds sin cargar'}</div>
+      <div class="empty-sub">${anyLoaded?'No hay artículos en esta fuente':'Pulsa ↻ para descargar los artículos'}</div>
+      ${!anyLoaded?`<button class="empty-btn" onclick="manualRefresh()">Cargar ahora ↻</button>`:''}
+    </div>`;
+    return;
+  }
+  // Use index-based IDs to avoid escaping issues
+  el.innerHTML = arts.map((a,i)=>{
+    const feed = feeds.find(f=>f.id===a._fid);
+    const unread = feed && feed.unread.has(a.id);
+    return `<div class="art-card ${!unread?'read':''}" onclick="openArtByIndex(${i})">
+      <div class="art-meta">
+        ${unread?'<div class="unread-dot"></div>':''}
+        <span class="art-src" style="color:${a._fcolor}">${esc(a._fname)}</span>
+        <span class="art-time">${relTime(a.date)}</span>
+      </div>
+      <div class="art-title">${esc(a.title)}</div>
+      ${a.desc?`<div class="art-desc">${esc(a.desc)}</div>`:''}
+    </div>`;
+  }).join('');
+  // store list for index lookup
+  window._artList = arts;
+}
+
+function setFeed(id){ activeFeedId=id; render(); }
+
+/* ── DETAIL ── */
+function openArtByIndex(i){
+  const a = (window._artList||[])[i];
+  if(!a) return;
+  const feed = feeds.find(f=>f.id===a._fid);
+  if(!feed) return;
+  const orig = feed.articles.find(x=>x.id===a.id);
+  if(orig){ orig.read=true; }
+  feed.unread.delete(a.id);
+  currentArt = {fid:a._fid, artId:a.id};
+  save();
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="d-src" style="color:${feed.color}">${esc(feed.name)}</div>
+    <div class="d-title">${esc(a.title)}</div>
+    <div class="d-byline">${a.date?new Date(a.date).toLocaleDateString('es-ES',{weekday:'long',year:'numeric',month:'long',day:'numeric'}):'Fecha desconocida'}</div>
+    <div class="d-text">${a.desc?`<p>${esc(a.desc)}</p>`:'<p style="color:var(--muted)">Sin resumen disponible. Lee el artículo completo.</p>'}</div>
+    ${a.link?`<a class="d-link" href="${a.link}" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Leer artículo completo</a>`:''}`;
+
+  document.getElementById('openOrigBtn').onclick = ()=>a.link&&window.open(a.link,'_blank');
+  document.getElementById('detailBody').scrollTop = 0;
+  document.getElementById('detail').classList.add('open');
+  render();
+}
+
+function closeDetail(){ document.getElementById('detail').classList.remove('open'); currentArt=null; }
+function markCurrentUnread(){
+  if(!currentArt) return;
+  const feed=feeds.find(f=>f.id===currentArt.fid);
+  if(feed){ feed.unread.add(currentArt.artId); save(); }
+  closeDetail(); render();
+}
+
+/* ── ADD FEED ── */
+function openAddFeed(){
+  document.getElementById('inUrl').value='';
+  document.getElementById('inName').value='';
+  pickedColor=COLORS[0];
+  document.getElementById('colorPicker').innerHTML=COLORS.map((c,i)=>
+    `<div class="color-dot ${i===0?'sel':''}" style="background:${c}" onclick="pickColor('${c}',this)"></div>`).join('');
+  const btn=document.getElementById('addBtn');
+  btn.textContent='Añadir fuente'; btn.disabled=false;
+  showModal('mAdd');
+  setTimeout(()=>document.getElementById('inUrl').focus(),350);
+}
+function pickColor(c,el){ pickedColor=c; document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('sel')); el.classList.add('sel'); }
+
+async function doAddFeed(){
+  const url=document.getElementById('inUrl').value.trim();
+  if(!url){ toast('Introduce una URL'); return; }
+  const btn=document.getElementById('addBtn');
+  btn.textContent='Cargando…'; btn.disabled=true;
+
+  const tmp={id:'tmp',name:'…',url,color:pickedColor,articles:[],unread:new Set(),lastFetch:null};
+  const res=await fetchOne(tmp);
+
+  btn.textContent='Añadir fuente'; btn.disabled=false;
+  if(!res.ok){ toast('No se pudo cargar. ¿URL correcta? ¿Hay internet?'); return; }
+
+  const name=document.getElementById('inName').value.trim()||'Feed '+(feeds.length+1);
+  tmp.id='f'+Date.now(); tmp.name=name;
+  feeds.push(tmp);
+  save(); closeModal('mAdd'); render();
+  toast(`"${name}" añadido — ${tmp.articles.length} artículos ✓`);
+}
+
+/* ── MANAGE ── */
+function openManage(){
+  document.getElementById('manageBody').innerHTML = !feeds.length
+    ? `<p style="color:var(--muted);font-size:14px;padding:8px 0">Sin fuentes.</p>`
+    : feeds.map(f=>`<div class="feed-row">
+        <div class="feed-row-dot" style="background:${f.color}"></div>
+        <div class="feed-row-info"><div class="feed-row-name">${esc(f.name)}</div><div class="feed-row-url">${esc(f.url)}</div></div>
+        <button class="feed-del" onclick="delFeed('${f.id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></svg></button>
+      </div>`).join('');
+  showModal('mManage');
+}
+function delFeed(id){ feeds=feeds.filter(f=>f.id!==id); if(activeFeedId===id) activeFeedId='all'; save(); render(); openManage(); }
+
+/* ── UTILS ── */
+function esc(s){ const d=document.createElement('div');d.textContent=s||'';return d.innerHTML; }
+function relTime(d){
+  if(!d) return '';
+  const diff=(Date.now()-new Date(d))/1000;
+  if(diff<60) return 'ahora';
+  if(diff<3600) return Math.floor(diff/60)+'m';
+  if(diff<86400) return Math.floor(diff/3600)+'h';
+  if(diff<604800) return Math.floor(diff/86400)+'d';
+  return new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+}
+function showModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+function closeMIf(e,id){ if(e.target===document.getElementById(id)) closeModal(id); }
+function toast(msg){ const t=document.getElementById('toast');t.textContent=msg;t.style.opacity='1';clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',3000); }
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clk').textContent=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+  const D=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  document.getElementById('hdate').textContent=`${D[n.getDay()]}, ${n.getDate()} de ${M[n.getMonth()]}`;
+}
+
+/* ── INIT — no auto-fetch ── */
+updateClock(); setInterval(updateClock,30000);
+load();
+render();
+</script>
+</body>
+</html>
